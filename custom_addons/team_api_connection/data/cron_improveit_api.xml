@@ -243,6 +243,16 @@
 <!--            <field name="state">code</field>-->
 <!--            <field name="code">model.get_products_api()</field>-->
 <!--        </record>-->
+        <record forcecreate="True" id="ir_cron_improveit_get_all_recisision_date_sync" model="ir.cron">
+            <field name="name">Market Segment wise Recision Date Sync</field>
+            <field eval="True" name="active"/>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="model_id" ref="team_api_connection.model_team_improveit_configuration"/>
+            <field name="state">code</field>
+            <field name="code">model.get_all_recision_date()</field>
+        </record>
 
     </data>
 </odoo>

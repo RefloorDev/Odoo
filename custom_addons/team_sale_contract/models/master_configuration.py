@@ -733,6 +733,8 @@ class OfficeLocation(models.Model):
     special_price_line = fields.One2many('otl.product.special.price', 'office_location_id', 'Special Price')
     enable_destination_selection = fields.Boolean('Enable Destination Selection', default=False)
     payment_provider_id = fields.Many2one('payment.provider', string="Provider", help="Select the payment provider for the payment transaction")
+    recision_date = fields.Date('Recision Date')
+
 
     _sql_constraints = [
         ('name_company_uniq', 'unique (name,company_id)', 'The name of materials must be unique per company!')
@@ -965,6 +967,94 @@ class DestinationLocation(models.Model):
     _sql_constraints = [
         ('name_company_uniq', 'unique (name,company_id)', 'Destination must be unique per company!')
     ]
+
+
+class DocumentTemplateMaster(models.Model):
+    _name = 'otl.document.template.master'
+    _description = "Document Template Master"
+    _order = 'start_date desc'
+
+    @api.depends('start_date', 'end_date', 'office_location_ids')
+    def _compute_reference(self):
+        for record in self:
+            name = 'No Dates'
+            if record.start_date and record.end_date:
+                name = '%s - %s' % (record.start_date.strftime('%Y-%m-%d'), record.end_date.strftime('%Y-%m-%d'))
+            elif record.start_date:
+                name = '%s - ' % (record.start_date.strftime('%Y-%m-%d'))
+            if record.office_location_ids:
+                location_names = ', '.join(record.office_location_ids.mapped('name'))
+                name += ' | Locations: %s' % location_names
+            record.name = name
+
+    @api.constrains('start_date', 'end_date', 'office_location_ids')
+    def _check_duplicate_records(self):
+        for record in self:
+            if record.end_date and record.end_date < record.start_date:
+                raise ValidationError(_("End Date cannot be earlier than Start Date."))
+
+            # Base domain: exclude current record and match at least one shared location
+            domain = [
+                ('id', '!=', record.id),
+                ('office_location_ids', 'in', record.office_location_ids.ids),
+            ]
+
+            # Date overlap logic: (Existing Start <= New End) AND (Existing End >= New Start)
+            if record.end_date:
+                domain.append(('start_date', '<=', record.end_date))
+
+            domain += [
+                '|',
+                ('end_date', '=', False),
+                ('end_date', '>=', record.start_date),
+            ]
+
+            if self.search_count(domain) > 0:
+                raise ValidationError(_(
+                    "A record already exists with overlapping dates for one or more of the selected Market Segments."
+                ))
+
+    name = fields.Char('Reference', compute='_compute_reference')
+    start_date = fields.Date('Start Date', required=True)
+    end_date = fields.Date('End Date')
+    office_location_ids = fields.Many2many('otl.office.location',
+                                           string='Applicable Market Segments', required=True)
+    active = fields.Boolean('Active', default=True)
+    description = fields.Text('Description')
+    company_id = fields.Many2one('res.company', string='Company', required=True, default=lambda self: self.env.company)
+    sale_contract_tmpl_id = fields.Many2one('otl_document_sign.template', string='Sign Template')
+    sale_contract_tmpl_id_ncp = fields.Many2one('otl_document_sign.template',
+                                                string='Sign Template Without Co-Applicant')
+    credit_application_tmpl_id = fields.Many2one('otl_document_sign.template', string='Credit Application Template')
+    credit_application_tmpl_id_ncp = fields.Many2one('otl_document_sign.template',
+                                                     string='Credit Application Template Without Co-Applicant')
+
+
+
+class GuaranteeList(models.Model):
+    _name = 'otl.guarantee.list'
+    _description = "Guarantee List"
+    _order = 'sequence asc'
+
+    name = fields.Char('Guarantee Name', required=True)
+    description = fields.Text('Description')
+    type = fields.Selection([
+        ('text', 'Text'),
+        ('image', 'Image')
+    ], string="Type", required=True)
+    company_id = fields.Many2one('res.company', string='Company', required=True, default=lambda self: self.env.company)
+    active = fields.Boolean('Active', default=True)
+    sequence = fields.Integer('Priority',
+                              help="Give to the more specialized category, a higher priority to have them in top of the list.",
+                              default=10)
+    attachment_id = fields.Many2one('ir.attachment', 'Attachment')
+
+    _sql_constraints = [
+        ('name_company_uniq', 'unique (name,company_id)', 'Guarantee must be unique per company!')
+    ]
+
+
+
 
 
 

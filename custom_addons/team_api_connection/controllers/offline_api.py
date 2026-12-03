@@ -1694,6 +1694,7 @@ class APIHomes(API_Homes):
         #         'message': 'Plumbing option should select either one option'
         #     })
         appointment_id = params.get('appointment_id', 0) and str(params.get('appointment_id', 0)) or '0'
+        document_template_id = params.get('document_template_id', 0) and int(params.get('document_template_id', 0)) or 0
         x_request_id = request.httprequest.headers.get('X-Request-ID', '')
         x_device_id = request.httprequest.headers.get('X-Device-ID', '')
         _logger.info("------------generate_contract_document params: %s [X-Request-ID: %s | X-Device-ID: %s]------------------", params, x_request_id, x_device_id)
@@ -1741,6 +1742,7 @@ class APIHomes(API_Homes):
                 lock = None
             data = {
                 'appointment_id': int(appointment_id),
+                'document_template_id': int(document_template_id),
                 'contract_plumbing_option_1': contract_plumbing_option_1,
                 'contract_plumbing_option_2': contract_plumbing_option_2,
                 'send_physical_document': send_physical_document,

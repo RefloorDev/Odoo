@@ -248,71 +248,128 @@ class ResUsers(models.Model):
         applicant_list = []
         non_applicant_list = []
         latest_version = False
-        if app_version:
-            latest_version = self.env['otl.sales.app.version'].search([('name', '=', app_version)], order='date desc', limit=1)
-        if not latest_version:
-            latest_version = self.env['otl.sales.app.version'].search([], order='date desc', limit=1)
-        app_dict = [
+        date = fields.Date.today()
+        doc_configurators = self.env['otl.document.template.master'].search([('start_date', '<=', date),'|', ('end_date', '>=', date), ('end_date', '=', False)], order='start_date desc')
+        app_dict = []
+        if doc_configurators:
+            for doc_config in doc_configurators:
+                if doc_config.sale_contract_tmpl_id:
+                    attachment = doc_config.sale_contract_tmpl_id.attachment_id
+                    if not attachment.access_token:
+                        attachment.sudo().generate_access_token()
+                    contract_template_url = _(
+                        '%s/web/image/%s?access_token=%s' % (base_url, attachment.id, attachment.access_token))
+                    contract_template = doc_config.sale_contract_tmpl_id
+                    for value in contract_template.sign_item_ids:
+                        applicant_list.append({
+                            # 'id' : value.id and value.id or '',
+                            'type': value.type_id and value.type_id.name or '',
+                            'field_type': value.type_id and value.type_id.item_type or '',
+                            'option': value.type_id and value.type_id.option_field or '',
+                            'related_field': value.type_id.auto_field and value.type_id.auto_field or '',
+                            'responsible_id': value.responsible_id.name or '',
+                            'page': value.page or '',
+                            'posX': value.posX or '',
+                            'posY': value.posY or '',
+                            'width': value.width or '',
+                            'height': value.height or '',
+                            'required': value.required and 1 or 0,
+                        })
+                    app_dict.append({
+                        'template_id': contract_template.id,
+                        'document_url': contract_template_url,
+                        'name': contract_template.name,
+                        'office_location_ids': doc_config.office_location_ids and doc_config.office_location_ids.ids or [],
+                        'type': 'with_co_applicant',
+                        'fields': applicant_list})
+                #
+                if doc_config.sale_contract_tmpl_id_ncp:
+                    attachment_non_co_app = doc_config.sale_contract_tmpl_id_ncp.attachment_id
+                    if not attachment_non_co_app.access_token:
+                        attachment_non_co_app.sudo().generate_access_token()
+                    contract_template_url_non_co_applicant = _(
+                        '%s/web/image/%s?access_token=%s' % (base_url, attachment_non_co_app.id,
+                                                             attachment_non_co_app.access_token))
+                    contract_template_non_co = doc_config.sale_contract_tmpl_id_ncp
+                    for value in contract_template_non_co.sign_item_ids:
+                        non_applicant_list.append({
+                            'type': value.type_id and value.type_id.name or '',
+                            'field_type': value.type_id and value.type_id.item_type or '',
+                            'option': value.type_id and value.type_id.option_field or '',
+                            'responsible_id': value.responsible_id.name or '',
+                            'related_field': value.type_id.auto_field and value.type_id.auto_field or '',
+                            'page': value.page or '',
+                            'posX': value.posX or '',
+                            'posY': value.posY or '',
+                            'width': value.width or '',
+                            'height': value.height or '',
+                            'required': value.required and 1 or 0,
+                        })
+                    app_dict.append({'template_id': contract_template_non_co.id,
+                                     'document_url': contract_template_url_non_co_applicant,
+                                     'name': contract_template_non_co.name,
+                                     'office_location_ids': doc_config.office_location_ids and doc_config.office_location_ids.ids or [],
+                                     'type': 'without_co_applicant',
+                                     'fields': non_applicant_list})
 
-                    # 'app_id': latest_version.id,
-                    # 'app_name': latest_version.name,
-                    # 'with_co_applicant_template_url':url,
-                    # 'non_co_applicant_template_url':url
-
-                    ]
-        if latest_version.sale_contract_tmpl_id:
-            attachment = latest_version.sale_contract_tmpl_id.attachment_id
-            if not attachment.access_token:
-                attachment.sudo().generate_access_token()
-            contract_template_url = _('%s/web/image/%s?access_token=%s' % (base_url, attachment.id, attachment.access_token))
-            contract_template = latest_version.sale_contract_tmpl_id
-            for value in contract_template.sign_item_ids:
-                applicant_list.append({
-                    # 'id' : value.id and value.id or '',
-                    'type': value.type_id and value.type_id.name or '',
-                    'field_type': value.type_id and value.type_id.item_type or '',
-                    'option': value.type_id and value.type_id.option_field or '',
-                    'related_field': value.type_id.auto_field and value.type_id.auto_field or '',
-                    'responsible_id': value.responsible_id.name or '',
-                    'page': value.page or '',
-                    'posX': value.posX or '',
-                    'posY': value.posY or '',
-                    'width': value.width or '',
-                    'height': value.height or '',
-                    'required': value.required and 1 or 0,
-                })
-            app_dict.append({
-                'template_id': contract_template.id,
-                'document_url': contract_template_url,
-                'name': contract_template.name,
-                'type': 'with_co_applicant',
-                'fields': applicant_list})
-        #
-        if latest_version.sale_contract_tmpl_id_ncp:
-            attachment_non_co_app = latest_version.sale_contract_tmpl_id_ncp.attachment_id
-            if not attachment_non_co_app.access_token:
-                attachment_non_co_app.sudo().generate_access_token()
-            contract_template_url_non_co_applicant = _('%s/web/image/%s?access_token=%s' % (base_url, attachment_non_co_app.id, attachment_non_co_app.access_token))
-            contract_template_non_co = latest_version.sale_contract_tmpl_id_ncp
-            for value in contract_template_non_co.sign_item_ids:
-                non_applicant_list.append({
-                    'type': value.type_id and value.type_id.name or '',
-                    'field_type': value.type_id and value.type_id.item_type or '',
-                    'option': value.type_id and value.type_id.option_field or '',
-                    'responsible_id': value.responsible_id.name or '',
-                    'related_field': value.type_id.auto_field and value.type_id.auto_field or '',
-                    'page': value.page or '',
-                    'posX': value.posX or '',
-                    'posY': value.posY or '',
-                    'width': value.width or '',
-                    'height': value.height or '',
-                    'required': value.required and 1 or 0,
-                })
-            app_dict.append({'template_id': contract_template_non_co.id,
-                             'document_url': contract_template_url_non_co_applicant,
-                             'name': contract_template_non_co.name,
-                             'type': 'without_co_applicant',
-                             'fields': non_applicant_list})
+        else:
+            if app_version:
+                latest_version = self.env['otl.sales.app.version'].search([('name', '=', app_version)], order='date desc', limit=1)
+            if not latest_version:
+                latest_version = self.env['otl.sales.app.version'].search([], order='date desc', limit=1)
+            if latest_version.sale_contract_tmpl_id:
+                attachment = latest_version.sale_contract_tmpl_id.attachment_id
+                if not attachment.access_token:
+                    attachment.sudo().generate_access_token()
+                contract_template_url = _('%s/web/image/%s?access_token=%s' % (base_url, attachment.id, attachment.access_token))
+                contract_template = latest_version.sale_contract_tmpl_id
+                for value in contract_template.sign_item_ids:
+                    applicant_list.append({
+                        # 'id' : value.id and value.id or '',
+                        'type': value.type_id and value.type_id.name or '',
+                        'field_type': value.type_id and value.type_id.item_type or '',
+                        'option': value.type_id and value.type_id.option_field or '',
+                        'related_field': value.type_id.auto_field and value.type_id.auto_field or '',
+                        'responsible_id': value.responsible_id.name or '',
+                        'page': value.page or '',
+                        'posX': value.posX or '',
+                        'posY': value.posY or '',
+                        'width': value.width or '',
+                        'height': value.height or '',
+                        'required': value.required and 1 or 0,
+                    })
+                app_dict.append({
+                    'template_id': contract_template.id,
+                    'document_url': contract_template_url,
+                    'name': contract_template.name,
+                    'type': 'with_co_applicant',
+                    'fields': applicant_list})
+            #
+            if latest_version.sale_contract_tmpl_id_ncp:
+                attachment_non_co_app = latest_version.sale_contract_tmpl_id_ncp.attachment_id
+                if not attachment_non_co_app.access_token:
+                    attachment_non_co_app.sudo().generate_access_token()
+                contract_template_url_non_co_applicant = _('%s/web/image/%s?access_token=%s' % (base_url, attachment_non_co_app.id, attachment_non_co_app.access_token))
+                contract_template_non_co = latest_version.sale_contract_tmpl_id_ncp
+                for value in contract_template_non_co.sign_item_ids:
+                    non_applicant_list.append({
+                        'type': value.type_id and value.type_id.name or '',
+                        'field_type': value.type_id and value.type_id.item_type or '',
+                        'option': value.type_id and value.type_id.option_field or '',
+                        'responsible_id': value.responsible_id.name or '',
+                        'related_field': value.type_id.auto_field and value.type_id.auto_field or '',
+                        'page': value.page or '',
+                        'posX': value.posX or '',
+                        'posY': value.posY or '',
+                        'width': value.width or '',
+                        'height': value.height or '',
+                        'required': value.required and 1 or 0,
+                    })
+                app_dict.append({'template_id': contract_template_non_co.id,
+                                 'document_url': contract_template_url_non_co_applicant,
+                                 'name': contract_template_non_co.name,
+                                 'type': 'without_co_applicant',
+                                 'fields': non_applicant_list})
 
         return app_dict
 
@@ -375,6 +432,26 @@ class ResUsers(models.Model):
             })
         return destination_list
 
+    def get_guarantee_list(self):
+        guarantee_list = []
+        guarantees = self.env['otl.guarantee.list'].search([])
+        for guarantee in guarantees:
+            attachment_url = ''
+            if guarantee.attachment_id:
+                attachment = guarantee.attachment_id
+                if not attachment.access_token:
+                    attachment.sudo().generate_access_token()
+                base_url = self.env['ir.config_parameter'].sudo().get_param('web.base.url')
+                attachment_url = _('%s/web/image/%s?access_token=%s' % (base_url, attachment.id, attachment.access_token))
+            guarantee_list.append({
+                'guarantee_id': guarantee.id,
+                'name': guarantee.name or '',
+                'description': guarantee.description or '',
+                'type': guarantee.type or '',
+                'attachment_url': attachment_url or '',
+            })
+        return guarantee_list
+
 
 
     @api.model
@@ -407,6 +484,7 @@ class ResUsers(models.Model):
         destination_list = self.get_destination_selection()
         templates = self.sudo().get_dynamic_contract_vals_api(app_version)
         credential_list = self.sudo().get_external_application_credentials()
+        guarantee_list = self.get_guarantee_list()
         auto_logout_time = ''
         if self.env.user.company_id.enable_auto_logout:
             logout_time = self.env.user.company_id.auto_logout_time or 0
@@ -445,6 +523,7 @@ class ResUsers(models.Model):
             'finance_checklist': finance_checklist,
             'auto_answer_logic_list': auto_answer_logic_list,
             'destination_selection_list': destination_list,
+            'guarantee_list': guarantee_list,
             'versatile_url': company.versatile_url or '',
             'versatile_api_key': company.versatile_api_key or '',
             'versatile_entity_key': company.versatile_entity_key or '',
@@ -1072,6 +1151,13 @@ class TeamCustomerAppointment(models.Model):
     timezone = fields.Char('Timezone', default='US/Eastern')
     related_attachment_ids = fields.One2many('ir.attachment', 'appointment_id', string="Related Attachments")
 
+    def get_recision_date(self):
+        recision_date = self.env.user.company_id.recision_date and self.env.user.company_id.recision_date.strftime(
+            DEFAULT_SERVER_DATE_FORMAT) or ''
+        for appointment in self:
+            if appointment.office_location_id and appointment.office_location_id.recision_date:
+                recision_date = appointment.office_location_id.recision_date.strftime(DEFAULT_SERVER_DATE_FORMAT)
+        return recision_date
     @api.model
     def action_get_appointment_data(self, user_id):
 
@@ -1162,8 +1248,7 @@ class TeamCustomerAppointment(models.Model):
                     'salesperson_id': data.user_id.id or 0,
                     'partner_latitude': data.partner_latitude or 0,
                     'partner_longitude': data.partner_longitude or 0,
-                    'recision_date': self.env.user.company_id.recision_date and self.env.user.company_id.recision_date.strftime(
-                        DEFAULT_SERVER_DATE_FORMAT) or '',
+                    'recision_date': data.get_recision_date() or '',
                     'external_entity_keys': external_entity_keys,
                     'appointment_timezone': data.appointment_timezone or '',
                 }
@@ -5544,6 +5629,7 @@ class SaleOrder(models.Model):
             sign_req_obj = self.env['otl_document_sign.request']
             sign_req_item_obj = self.env['otl_document_sign.request.item']
             appointment_id = data.get('appointment_id', 0) and int(data.get('appointment_id', 0)) or 0
+            document_template_id = data.get('document_template_id', 0) and int(data.get('document_template_id', 0)) or 0
             contract_plumbing_option_1 = data.get('contract_plumbing_option_1', 0)
             contract_plumbing_option_2 = data.get('contract_plumbing_option_2', 0)
             send_physical_document = False
@@ -5606,7 +5692,7 @@ class SaleOrder(models.Model):
                         order_vals.update({'recision_date': data.get('recision_date', False)})
                     if order_vals:
                         order.write(order_vals)
-                    if appointment.app_version_id:
+                    if appointment.app_version_id and not document_template_id:
                         if order.coapplicant_skip or not order.appointment_id.co_applicant:
                             document_template_id = appointment.app_version_id.sale_contract_tmpl_id_ncp.id or False
                         else:
