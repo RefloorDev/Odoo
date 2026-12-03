@@ -843,6 +843,7 @@
                             <group name="right">
                                     <field name="payment_provider_id" domain="[('state', '!=', 'disabled'), ('module_state', '=', 'installed')]" options="{'no_create_edit': True, 'no_open':True,'no_create': True}"/>
                                 <field name="active" invisible="1"/>
+                                <field name="recision_date"/>
                             </group>
                         </group>
                         <notebook>
@@ -885,6 +886,7 @@
                 <list>
                     <field name="name"/>
                     <field name="enable_destination_selection"/>
+                    <field name="recision_date"/>
                     <field name="company_id" options="{'no_create': True}" groups="base.group_multi_company"/>
                 </list>
             </field>
@@ -1605,6 +1607,131 @@
               parent="measurement_conf_root"
               action="destination_selection_action"
               sequence="70"/>
+
+        <record id="document_template_master_form" model="ir.ui.view">
+            <field name="name">document.template.master.form</field>
+            <field name="model">otl.document.template.master</field>
+            <field name="arch" type="xml">
+                <form>
+                    <sheet>
+                        <widget name="web_ribbon" title="Archived" bg_color="bg-danger" invisible="active == True"/>
+                        <group>
+                            <group>
+                                <field name="start_date"/>
+                                <field name="office_location_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            </group>
+                            <group>
+                                <field name="end_date"/>
+                                <field name="description"/>
+                                <field name="company_id" groups="base.group_multi_company"/>
+                                <field name="active" invisible="1"/>
+                            </group>
+                        </group>
+                        <notebook>
+                            <page string="Document Template">
+                                <group string="Document Templates">
+                                    <group>
+                                        <field name="sale_contract_tmpl_id" required="1" options="{'no_create': True}"/>
+                                        <field name="credit_application_tmpl_id" required="1" options="{'no_create': True}"/>
+                                    </group>
+                                    <group>
+                                        <field name="sale_contract_tmpl_id_ncp" required="1" options="{'no_create': True}"/>
+                                        <field name="credit_application_tmpl_id_ncp" required="1" options="{'no_create': True}"/>
+                                    </group>
+                                </group>
+                            </page>
+                        </notebook>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record id="document_template_master_tree" model="ir.ui.view">
+            <field name="name">document.template.master.tree</field>
+            <field name="model">otl.document.template.master</field>
+            <field name="arch" type="xml">
+                <list>
+                    <field name="start_date"/>
+                    <field name="end_date"/>
+                    <field name="office_location_ids" widget="many2many_tags"/>
+                    <field name="company_id" groups="base.group_multi_company"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="document_template_master_action" model="ir.actions.act_window">
+            <field name="name">Document Configurator</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">otl.document.template.master</field>
+            <field name="view_mode">list,form</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create!
+                </p>
+            </field>
+        </record>
+
+        <menuitem id="document_template_master_menu"
+                  name="Document Configurator"
+                  parent="measurement_conf_root"
+                  action="document_template_master_action"
+                  sequence="70"/>
+
+        <record id="guarantee_list_form" model="ir.ui.view">
+            <field name="name">guaratee.list.form</field>
+            <field name="model">otl.guarantee.list</field>
+            <field name="arch" type="xml">
+                <form>
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="name"/>
+                                <field name="type"/>
+                                <field name="description" invisible="type == 'image'"/>
+                                <field name="attachment_id" invisible="type != 'image'" context="{'default_res_model': 'otl.guarantee.list', 'default_res_id': id}" domain="[('res_model', '=', 'otl.guarantee.list')]"/>
+                            </group>
+                        </group>
+                        <group>
+                            <group>
+                                <field name="sequence"/>
+                                <field name="company_id" groups="base.group_multi_company"/>
+                                <field name="active" invisible="1"/>
+                            </group>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record id="guarantee_list_tree" model="ir.ui.view">
+            <field name="name">guarantee.list.tree</field>
+            <field name="model">otl.guarantee.list</field>
+            <field name="arch" type="xml">
+                <list>
+                    <field name="sequence" widget="handle"/>
+                    <field name="name"/>
+                    <field name="type"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="guarantee_list_action" model="ir.actions.act_window">
+            <field name="name">Guarantee List</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">otl.guarantee.list</field>
+            <field name="view_mode">list,form</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                Create!
+                </p>
+            </field>
+        </record>
+
+        <menuitem id="guarantee_list_menu"
+                  name="Guarantee List"
+                  parent="measurement_conf_root"
+                  action="guarantee_list_action"
+                  sequence="80"/>
 
 
     </data>
