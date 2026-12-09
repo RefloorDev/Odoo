@@ -832,18 +832,33 @@ class TeamCreditApplication(models.Model):
         sign_req_obj = self.env['otl_document_sign.request']
         sign_req_item_obj = self.env['otl_document_sign.request.item']
         for order in self:
-            if order.appointment_id.app_version_id:
-                if order.co_applicant_skip:
-                    document_template_id = order.appointment_id.app_version_id.credit_application_tmpl_id_ncp.id or False
+            document_template_id = False
+            doc_config = False
+            if order.appointment_id.office_location_id:
+                date = order.appointment_id.appointment_date.strftime(DEFAULT_SERVER_DATE_FORMAT)
+                doc_config = self.env['otl.document.template.master'].search([
+                    ('start_date', '<=', date),
+                    '|', ('end_date', '>=', date), ('end_date', '=', False),
+                    ('office_location_ids', 'in', order.appointment_id.office_location_id.ids)
+                ], order='start_date desc', limit=1)
+                if doc_config:
+                    if order.co_applicant_skip:
+                        document_template_id = doc_config.credit_application_tmpl_id_ncp.id or False
+                    else:
+                        document_template_id = doc_config.credit_application_tmpl_id.id or False
+            if not doc_config:
+                if order.appointment_id.app_version_id:
+                    if order.co_applicant_skip:
+                        document_template_id = order.appointment_id.app_version_id.credit_application_tmpl_id_ncp.id or False
+                    else:
+                        document_template_id = order.appointment_id.app_version_id.credit_application_tmpl_id.id or False
                 else:
-                    document_template_id = order.appointment_id.app_version_id.credit_application_tmpl_id.id or False
-            else:
-                if order.co_applicant_skip:
-                    document_template_id = self.env['ir.config_parameter'].sudo().get_param(
-                        'team_sale_contract.credit_application_tmpl_id_ncp') or False
-                else:
-                    document_template_id = self.env['ir.config_parameter'].sudo().get_param(
-                        'team_sale_contract.credit_application_tmpl_id') or False
+                    if order.co_applicant_skip:
+                        document_template_id = self.env['ir.config_parameter'].sudo().get_param(
+                            'team_sale_contract.credit_application_tmpl_id_ncp') or False
+                    else:
+                        document_template_id = self.env['ir.config_parameter'].sudo().get_param(
+                            'team_sale_contract.credit_application_tmpl_id') or False
             
             if document_template_id:
                 template = self.env['otl_document_sign.template'].sudo().browse(int(document_template_id))
