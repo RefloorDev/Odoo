@@ -5697,18 +5697,19 @@ class SaleOrder(models.Model):
                         order_vals.update({'recision_date': data.get('recision_date', False)})
                     if order_vals:
                         order.write(order_vals)
-                    if appointment.app_version_id and not document_template_id:
-                        if order.coapplicant_skip or not order.appointment_id.co_applicant:
-                            document_template_id = appointment.app_version_id.sale_contract_tmpl_id_ncp.id or False
+                    if not document_template_id:
+                        if appointment.app_version_id:
+                            if order.coapplicant_skip or not order.appointment_id.co_applicant:
+                                document_template_id = appointment.app_version_id.sale_contract_tmpl_id_ncp.id or False
+                            else:
+                                document_template_id = appointment.app_version_id.sale_contract_tmpl_id.id or False
                         else:
-                            document_template_id = appointment.app_version_id.sale_contract_tmpl_id.id or False
-                    else:
-                        if order.coapplicant_skip or not order.appointment_id.co_applicant:
-                            document_template_id = self.env['ir.config_parameter'].sudo().get_param(
-                                'team_sale_contract.sale_contract_tmpl_id_ncp') or False
-                        else:
-                            document_template_id = self.env['ir.config_parameter'].sudo().get_param(
-                                'team_sale_contract.sale_contract_tmpl_id') or False
+                            if order.coapplicant_skip or not order.appointment_id.co_applicant:
+                                document_template_id = self.env['ir.config_parameter'].sudo().get_param(
+                                    'team_sale_contract.sale_contract_tmpl_id_ncp') or False
+                            else:
+                                document_template_id = self.env['ir.config_parameter'].sudo().get_param(
+                                    'team_sale_contract.sale_contract_tmpl_id') or False
                     if document_template_id:
                         template = self.env['otl_document_sign.template'].sudo().browse(int(document_template_id))
                         # if template.sign_item_ids.filtered(lambda x: x.type_id.option_field):
