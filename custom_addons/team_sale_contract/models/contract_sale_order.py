@@ -1392,10 +1392,10 @@ class SaleOrder(models.Model):
                     if sale_order.finance_option_id and sale_order.finance_option_id.name == 'Cash':
                         balance_payment_method = 'Cash'
                     down_payment_amount = 0
-                    if payment_method == 'Credit Card':
+                    if payment_method in ['Credit Card', 'E-Check']:
                         if sale_order.card_transaction_log_line.filtered(lambda x: x.state == 'success'):
                             down_payment_amount = sale_order.down_payment_amount or 0
-                    else:
+                    elif payment_method in ['Cash', 'Check']:
                         down_payment_amount = sale_order.down_payment_amount or 0
                     data = {
                         "AppointmentID": improveit_appointment_id,
