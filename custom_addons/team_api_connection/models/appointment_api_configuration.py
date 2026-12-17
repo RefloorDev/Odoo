@@ -1340,6 +1340,23 @@ class TeamImproveitConfiguration(models.Model):
                         '%Y-%m-%d')
                     self.env.user.company_id.recision_date =  recesion_date
 
+    def get_all_recision_date(self):
+        configurations = self.env['team.improveit.configuration'].search([('api_type', '=', 'boomi')])
+        if configurations:
+            end_point_url = configurations.token_url
+            client_token = configurations.client_token
+            if end_point_url and client_token:
+                url = end_point_url + 'GetAllRecisionDates' + client_token
+                req = requests.get(url, verify=configurations.enable_ssl)
+                req.raise_for_status()
+                content = req.json()
+                if content:
+                    for market_segment, recision_date in content[0].items():
+                        office_location = self.env['otl.office.location'].search([('name','=',market_segment)],limit=1)
+                        if office_location:
+                            recision_date = datetime.strptime(recision_date, '%m/%d/%Y').strftime('%Y-%m-%d')
+                            office_location.recision_date =  recision_date
+
 
 
     def get_question_data_api(self):
