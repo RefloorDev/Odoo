@@ -835,10 +835,10 @@ class TeamCreditApplication(models.Model):
             document_template_id = False
             doc_config = False
             if order.appointment_id.office_location_id:
-                date = order.appointment_id.appointment_date.strftime(DEFAULT_SERVER_DATE_FORMAT)
+                appointment_date = order.appointment_id.appointment_date.strftime(DEFAULT_SERVER_DATE_FORMAT)
                 doc_config = self.env['otl.document.template.master'].search([
-                    ('start_date', '<=', date),
-                    '|', ('end_date', '>=', date), ('end_date', '=', False),
+                    ('start_date', '<=', appointment_date),
+                    '|', ('end_date', '>=', appointment_date), ('end_date', '=', False),
                     ('office_location_ids', 'in', order.appointment_id.office_location_id.ids)
                 ], order='start_date desc', limit=1)
                 if doc_config:
